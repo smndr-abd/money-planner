@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money planner</title>
+<meta name="claude:search" content="A personal money planner where you log earnings and expenses, set savings goals, and see a yearly table and chart, with text backup. Looks like a simple bank passbook. A budget and savings tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#12312b;--mute:#566d67;--line:#c9d8d3;--acc:#0b6e5a;--on:#fff;--com:#b4487a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1d1a;--card:#172a26;--ink:#e6f2ee;--mute:#98b1aa;--line:#2d4740;--acc:#4cc7a8;--on:#082019;--com:#ee8ab5}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1d1a;--card:#172a26;--ink:#e6f2ee;--mute:#98b1aa;--line:#2d4740;--acc:#4cc7a8;--on:#082019;--com:#ee8ab5}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:20px 14px 40px}
+h1,h2,.big{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+h2{font-size:1.2rem;margin-bottom:8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.big{font-size:clamp(2rem,10vw,3rem);font-weight:800;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input{flex:1 1 130px}input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--acc)}
+button{cursor:pointer}button.go{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.mute{color:var(--mute);font-size:.9rem}
+progress{width:100%;accent-color:var(--acc)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:6px 8px;text-align:right;border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:10px 0}.bar i{display:block}
+textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}
+.chart{display:flex;gap:4px;align-items:flex-end;height:130px;margin-top:10px}.chart div{flex:1;display:flex;gap:1px;align-items:flex-end;height:100%}.chart i{flex:1}
+[hidden]{display:none!important}.hero{font-size:clamp(2rem,9vw,3.2rem);line-height:1.1;margin:32px 0 12px}.cta{display:inline-block;background:var(--acc);color:var(--on);padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600}a.back{color:var(--acc)}
+#report{display:none}
+@media print{:root{color-scheme:light;--ink:#000;--line:#999}body{background:#fff;color:#000}main{display:none}#report{display:block;padding:16px}}
+</style></head><body><main>
+<div class="row" style="justify-content:space-between"><h1>Money planner</h1>
+<div class="row"><input type="month" id="month" aria-label="Month" style="flex:none"><select id="cur" aria-label="Currency"><option>KRW</option><option>USD</option><option>UZS</option></select></div></div>
+
+<section><div class="mute">Left to spend this month</div><div class="big" id="left"></div><div class="bar" id="bar"></div><div id="sum" class="mute"></div></section>
+
+<section><h2>Monthly report</h2><p class="mute">For the month selected above.</p><div class="row"><button id="pdf" class="go">Save as PDF</button><button id="word">Download Word</button></div></section>
+
+<section><h2>Money I earned</h2><div id="incomes"></div>
+<form id="fi" class="row"><input name="n" placeholder="Source, e.g. part-time job" required><input name="a" type="number" min="1" step="any" placeholder="Amount" required><button class="go">Add earning</button></form></section>
+
+<section><h2>Money I spent</h2><div id="exps"></div>
+<form id="fe" class="row"><input name="n" placeholder="What, e.g. rent" required><input name="a" type="number" min="1" step="any" placeholder="Amount" required><label class="row"><input type="checkbox" name="rep">Every month</label><button class="go">Add expense</button></form></section>
+
+<section><h2>Saving for</h2><div id="goals"></div>
+<form id="fg" class="row"><input name="n" placeholder="Goal, e.g. laptop" required><input name="t" type="number" min="1" step="any" placeholder="Total needed" required><input name="a" type="number" min="1" step="any" placeholder="Save per month"><input name="h" type="number" min="0" step="any" placeholder="Already saved"><label class="row">Deadline (optional) <input name="by" type="month" style="flex:none"></label><button class="go">Add goal</button></form><p class="mute" id="gmsg">Fill in a monthly amount or a deadline. With a deadline, the monthly amount is worked out for you.</p></section>
+
+<section><h2 id="yh">Year overview</h2><div class="chart" id="chart" role="img" aria-label="Monthly earnings, spending and savings. The table below has the numbers."></div><p class="mute">Bars from January to December: earned (dark), spent (pink), savings (green).</p><div class="scroll"><table id="year"></table></div></section>
+<section><h2>Backup</h2><p class="mute">Copy the backup text into your notes. To restore, paste it here.</p><textarea id="bk" rows="3" aria-label="Backup text"></textarea><div class="row"><button id="exp">Copy backup</button><button id="imp">Restore from text</button><span id="bmsg" class="mute" role="status"></span></div></section>
+<p class="mute">Your entries stay in this browser only. Ticking a box records that you actually set the money aside or paid it.</p>
+</main>
+<div id="report"></div>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script>
+const $=id=>document.getElementById(id),KEY='money-planner';
+let d={cur:'KRW',income:[],goals:[],comm:{amount:0,start:''},done:{},exp:[],members:[],mpaid:{},spent:[]};
+try{d=Object.assign(d,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+$('month').value=today;$('cur').value=d.cur;
+const fmt=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:d.cur,maximumFractionDigits:d.cur=='USD'?2:0}).format(n);
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const next=m=>{let[y,n]=m.split('-').map(Number);return n==12?(y+1)+'-01':y+'-'+String(n+1).padStart(2,'0')};
+const diff=(a,b)=>(b.slice(0,4)-a.slice(0,4))*12+(b.slice(5)-a.slice(5));
+const expAt=m=>d.exp.filter(x=>x.rep?x.month<=m&&(!x.end||m<=x.end):x.month==m);
+const sum=a=>a.reduce((s,v)=>s+v,0);
+// Past unticked months count as 0; current and future months are planned
+function goalAt(g,m){let saved=g.have||0;for(let k=g.start;k<=m;k=next(k)){const done=d.done[g.id+'|'+k];const amt=done??(k<today?0:Math.max(0,Math.min(g.by?Math.ceil((g.target-saved)/Math.max(1,diff(k,g.by)+1)):g.monthly,g.target-saved)));if(k==m)return amt;saved+=amt}return 0}
+const commAt=m=>0&&d.comm.start&&m>=d.comm.start?(d.done['c|'+m]??(m<today?0:d.comm.amount)):0;
+function totals(m){const i=d.income.filter(x=>x.month==m).reduce((s,x)=>s+x.amount,0),g=d.goals.reduce((s,x)=>s+goalAt(x,m),0),c=commAt(m);const e=sum(expAt(m).map(x=>x.amount));return{i,e,g,c,l:i-e-g-c}}
+const del=(k,id)=>`<button data-del="${k}" data-id="${id}">Delete</button>`;
+const edit=(k,id)=>`<button data-edit="${k}" data-id="${id}">Edit</button>`;
+const line=(k,x,extra='')=>`<div class="item"><span>${esc(x.name)}${extra}</span><span class="row">${fmt(x.amount)} ${k=='spent'?'':edit(k,x.id)}${del(k,x.id)}</span></div>`;
+function render(){
+const m=$('month').value||today,t=totals(m);
+$('left').textContent=fmt(t.l);
+const base=Math.max(t.i,t.e+t.g+t.c)||1;
+$('bar').innerHTML=`<i style="width:${t.e/base*100}%;background:var(--mute)"></i><i style="width:${t.g/base*100}%;background:var(--acc)"></i><i style="width:${t.c/base*100}%;background:var(--com)"></i>`;
+$('sum').textContent=`Earned ${fmt(t.i)}. Spent ${fmt(t.e)} (grey). Savings ${fmt(t.g)} (green). `+(t.l<0?' Your plans are more than your earnings this month.':'');
+$('incomes').innerHTML=d.income.filter(x=>x.month==m).map(x=>line('income',x)).join('')||'<p class="mute">No earnings added for this month yet.</p>';
+$('exps').innerHTML=expAt(m).map(x=>line('exp',x,x.rep?` (monthly) <button data-stop="${x.id}">Stop from this month</button>`:'')).join('')||'<p class="mute">No expenses for this month yet.</p>';
+$('goals').innerHTML=d.goals.map(g=>{const saved=Object.entries(d.done).filter(([k])=>k.startsWith(g.id+'|')).reduce((s,[,v])=>s+v,g.have||0),k=g.id+'|'+m,a=goalAt(g,m);
+return`<div class="item"><label class="row"><input type="checkbox" data-done="${k}" data-amt="${a}" ${k in d.done?'checked':''} ${a||k in d.done?'':'disabled'}><span>${esc(g.name)}: ${fmt(a)} this month${g.by?', due '+g.by:''}</span></label><span class="row">${edit('goals',g.id)}${del('goals',g.id)}</span><progress max="${g.target}" value="${saved}"></progress><span class="mute">${fmt(saved)} of ${fmt(g.target)} saved</span></div>`}).join('')||'<p class="mute">Add something you want to save for. It starts from the month selected above.</p>';
+const y=m.slice(0,4);let s=[0,0,0,0],rows='',all=[];
+for(let n=1;n<13;n++){const k=y+'-'+String(n).padStart(2,'0'),r=totals(k),v=[r.i,r.e,r.g,r.l];all.push(r);s=s.map((a,j)=>a+v[j]);rows+=`<tr><td>${new Date(y,n-1).toLocaleString('en',{month:'short'})}</td>${v.map(a=>`<td>${fmt(a)}</td>`).join('')}</tr>`}
+const top=Math.max(1,...all.map(r=>Math.max(r.i,r.e+r.c,r.g)));
+$('chart').innerHTML=all.map(r=>`<div>${[[r.i,'ink'],[r.e,'com'],[r.g,'acc']].map(([v,c])=>`<i style="height:${v/top*100}%;background:var(--${c})"></i>`).join('')}</div>`).join('');
+$('yh').textContent=y+' overview';
+$('year').innerHTML=`<tr><th>Month</th><th>Earned</th><th>Spent</th><th>Savings</th><th>Left</th></tr>${rows}<tr><th>Total</th>${s.map(a=>`<th>${fmt(a)}</th>`).join('')}</tr>`;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}render()}
+const id=()=>Date.now().toString(36);
+const forms={income:'fi',exp:'fe',goals:'fg'};
+function put(k,f,o){const x=d[k].find(x=>x.id==f.dataset.edit);if(x)Object.assign(x,o);else d[k].push({id:id(),month:$('month').value||today,start:$('month').value||today,...o});clear(f);save()}
+function clear(f){f.reset();delete f.dataset.edit;const b=f.querySelector('.go');if(b.dataset.label)b.textContent=b.dataset.label}
+for(const k of['income','exp'])$(forms[k]).onsubmit=e=>{e.preventDefault();const f=e.target,o={name:f.n.value,amount:+f.a.value};if(k=='exp')o.rep=f.rep.checked;put(k,f,o)};
+$('fg').onsubmit=e=>{e.preventDefault();const f=e.target;if(!+f.a.value&&!f.by.value){$('gmsg').textContent='Add a monthly amount or a deadline to save this goal.';return}put('goals',f,{name:f.n.value,target:+f.t.value,monthly:+f.a.value,have:+f.h.value,by:f.by.value})};
+$('exp').onclick=()=>{$('bk').value=JSON.stringify(d);$('bk').select();const no=()=>$('bmsg').textContent='Select the text and copy it.';try{navigator.clipboard.writeText($('bk').value).then(()=>$('bmsg').textContent='Copied',no)}catch(e){no()}};
+$('imp').onclick=e=>{const b=e.target;try{const x=JSON.parse($('bk').value);if(!Array.isArray(x.income)||!Array.isArray(x.goals))throw 0;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to replace all data';return}d=Object.assign({exp:[],members:[],mpaid:{},spent:[],done:{},comm:{amount:0,start:''},cur:'KRW'},x);$('cur').value=d.cur;delete b.dataset.sure;b.textContent='Restore from text';$('bmsg').textContent='Restored';save()}catch(err){$('bmsg').textContent='That is not a complete backup. Paste the whole text.'}};
+$('month').onchange=render;$('cur').onchange=e=>{d.cur=e.target.value;save()};
+document.onchange=e=>{const p=e.target.dataset.mp;if(p){if(e.target.checked)d.mpaid[p]=d.comm.amount;else delete d.mpaid[p];save();return}const k=e.target.dataset.done;if(!k)return;if(e.target.checked)d.done[k]=+e.target.dataset.amt;else delete d.done[k];save()};
+document.onclick=e=>{const m=$('month').value||today,st=e.target.dataset.stop,ed=e.target.dataset.edit;
+if(st){const x=d.exp.find(x=>x.id==st);if(x.month>=m)d.exp=d.exp.filter(y=>y!=x);else{let k=x.month;while(next(k)<m)k=next(k);x.end=k}save();return}
+if(ed){const x=d[ed].find(x=>x.id==e.target.dataset.id),f=$(forms[ed]),g=f.querySelector('.go');f.n.value=x.name;if(ed=='goals'){f.t.value=x.target;f.a.value=x.monthly||'';f.h.value=x.have||'';f.by.value=x.by||''}else{f.a.value=x.amount;if(ed=='exp')f.rep.checked=x.rep}f.dataset.edit=x.id;g.dataset.label=g.dataset.label||g.textContent;g.textContent='Save changes';f.n.focus();return}
+const b=e.target.closest('[data-del]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}d[b.dataset.del]=d[b.dataset.del].filter(x=>x.id!=b.dataset.id);save()};
+render();
+function report(){const m=$('month').value||today,t=totals(m);
+const rows=a=>a.length?a:[['None','']];
+return{m,parts:[
+['Summary',[['Earned',fmt(t.i)],['Spent',fmt(t.e)],['Savings',fmt(t.g)],['Left to spend',fmt(t.l)]]],
+['Earnings',rows(d.income.filter(x=>x.month==m).map(x=>[x.name,fmt(x.amount)]))],
+['Expenses',rows(expAt(m).map(x=>[x.name,fmt(x.amount)]))],
+['Savings goals',rows(d.goals.filter(g=>g.start<=m).map(g=>[g.name,fmt(goalAt(g,m))+(g.id+'|'+m in d.done?' (set aside)':' (planned)')]))],]}}
+function fill(){const x=report();$('report').innerHTML=`<h1>Money report ${x.m}</h1>`+x.parts.map(([h,a])=>`<h2>${h}</h2><table>${a.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${v}</td></tr>`).join('')}</table>`).join('')}
+onbeforeprint=fill;$('pdf').onclick=()=>{fill();print()};
+$('word').onclick=async()=>{if(!window.docx){alert('The Word tool did not load. Check your internet connection and reload.');return}
+const{Document,Packer,Paragraph,Table,TableRow,TableCell,WidthType,HeadingLevel}=docx,x=report();
+const children=[new Paragraph({text:'Money report '+x.m,heading:HeadingLevel.TITLE})];
+for(const[h,a]of x.parts)children.push(new Paragraph({text:h,heading:HeadingLevel.HEADING_2}),new Table({width:{size:9000,type:WidthType.DXA},columnWidths:[5000,4000],rows:a.map(r=>new TableRow({children:r.map((c,j)=>new TableCell({width:{size:j?4000:5000,type:WidthType.DXA},children:[new Paragraph(c)]}))}))}));
+const url=URL.createObjectURL(await Packer.toBlob(new Document({sections:[{children}]}))),l=document.createElement('a');l.href=url;l.download='money-report-'+x.m+'.docx';l.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+</script></body></html>
