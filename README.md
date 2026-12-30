@@ -2,6 +2,8 @@
 
 A personal finance web app for tracking earnings, spending and savings goals month by month. It is a single `index.html` file with no server or build step.
 
+# Created by Samandar Abdujabbar
+
 ## Features
 
 - **Monthly summary:** how much is left after spending and savings
